@@ -1,8 +1,9 @@
 import requests
 
 
-def search_music(query: str, limit: int = 5):
+def search_music(query: str, limit: int = 20):
     url = "https://itunes.apple.com/search"
+
     params = {
         "term": query,
         "media": "music",
@@ -16,22 +17,20 @@ def search_music(query: str, limit: int = 5):
         data = response.json()
 
         results = []
+
         for item in data.get("results", []):
-            track_name = item.get("trackName", "Не указано")
-            artist_name = item.get("artistName", "Не указано")
-            album_name = item.get("collectionName", "Не указано")
             release_date = item.get("releaseDate", "Не указано")
-            preview_url = item.get("previewUrl", "")
 
             if release_date != "Не указано" and len(release_date) >= 4:
                 release_date = release_date[:4]
 
             results.append({
-                "track": track_name,
-                "artist": artist_name,
-                "album": album_name,
+                "track": item.get("trackName", "Не указано"),
+                "artist": item.get("artistName", "Не указано"),
+                "album": item.get("collectionName", "Не указано"),
                 "year": release_date,
-                "preview": preview_url
+                "preview": item.get("previewUrl", ""),
+                "image": item.get("artworkUrl100", "")
             })
 
         return results

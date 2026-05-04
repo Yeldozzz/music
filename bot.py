@@ -32,7 +32,7 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "1. Напиши название песни или исполнителя\n"
         "2. Бот найдет до 20 треков\n"
         "3. Результаты показываются страницами\n"
-        "4. Нажми ▶️ Preview, чтобы получить аудио"
+        "4. Нажми 🎧 номер трека, чтобы получить preview как аудио"
     )
 
 
@@ -53,6 +53,8 @@ def format_page(tracks, page, query):
             f"   📅 Год: {track['year']}\n\n"
         )
 
+    text += "Нажми 🎧 номер трека, чтобы получить preview-аудио."
+
     return text
 
 
@@ -63,13 +65,17 @@ def get_keyboard(tracks, page):
 
     buttons = []
 
+    preview_buttons = []
     for i in range(start, end):
-        buttons.append([
+        preview_buttons.append(
             InlineKeyboardButton(
-                f"▶️ Preview {i + 1}",
+                f"🎧 {i + 1}",
                 callback_data=f"audio_{i}"
             )
-        ])
+        )
+
+    if preview_buttons:
+        buttons.append(preview_buttons)
 
     nav_buttons = []
 
@@ -162,7 +168,6 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if callback.data == "next_page":
         page += 1
-
         context.user_data["page"] = page
 
         text = format_page(tracks, page, query)
@@ -187,7 +192,6 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     elif callback.data == "prev_page":
         page -= 1
-
         context.user_data["page"] = page
 
         text = format_page(tracks, page, query)
@@ -214,22 +218,24 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         index = int(callback.data.split("_")[1])
         track = tracks[index]
 
-        if track["preview"]:
-            caption = (
+        if not track["preview"]:
+            await callback.message.reply_text("Бұл тректе preview жоқ.")
+            return
+
+        caption = (
             f"🎧 {track['artist']} — {track['track']}\n"
             f"💿 Альбом: {track['album']}\n"
             f"📅 Год: {track['year']}"
-            )
+        )
 
-            await callback.message.reply_audio(
+        await callback.message.chat.send_audio(
             audio=track["preview"],
             title=track["track"],
             performer=track["artist"],
-            caption=caption
-            )
-        else:
-            await callback.message.reply_text("Бұл тректе preview жоқ.")
-        return
+            caption=caption,
+            filename=f"{track['artist']} - {track['track']}.m4a",
+            duration=30
+        )
 
 
 def main():
